@@ -1,0 +1,14 @@
+[
+  { "slug": "options", "label": "Options" },
+  { "slug": "futures", "label": "Futures" },
+  { "slug": "position-sizing", "label": "Position sizing" },
+  { "slug": "drawdowns", "label": "Drawdowns" },
+  { "slug": "stops", "label": "Stops" },
+  { "slug": "psychology", "label": "Psychology" },
+  { "slug": "technical-analysis", "label": "Technical analysis" },
+  { "slug": "earnings", "label": "Earnings" },
+  { "slug": "index-funds", "label": "Index funds" },
+  { "slug": "journals", "label": "Journals" },
+  { "slug": "backtesting", "label": "Backtesting" },
+  { "slug": "tax-and-compliance", "label": "Tax and compliance" }
+]

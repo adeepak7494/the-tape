@@ -1,0 +1,15 @@
+{
+  "id": "position-size-demo",
+  "title": "Same trades, two position sizes",
+  "subtitle": "Account value, indexed to 100",
+  "type": "line",
+  "xLabel": "Trade",
+  "yLabel": "Index",
+  "isSample": true,
+  "source": "Illustrative sample data",
+  "x": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"],
+  "series": [
+    { "name": "Small size", "values": [100, 101, 103, 102, 104, 105, 105, 107, 108, 110] },
+    { "name": "Large size", "values": [100, 105, 92, 84, 76, 71, 78, 74, 80, 78] }
+  ]
+}

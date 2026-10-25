@@ -1,0 +1,6 @@
+[
+  { "slug": "options-weekly", "name": "Options Weekly", "blurb": "One options idea a week, with the payoff diagram and the way it can go wrong.", "cadence": "Tuesdays", "sort": 1 },
+  { "slug": "chart-reading", "name": "Chart Reading", "blurb": "Price structure explained slowly, one setup at a time.", "cadence": "Thursdays", "sort": 2 },
+  { "slug": "trade-journal", "name": "Trade Journal", "blurb": "Real entries, exits and mistakes, written the same evening.", "cadence": "Fridays", "sort": 3 },
+  { "slug": "risk-desk", "name": "Risk Desk", "blurb": "Sizing, drawdowns and the maths of staying in the game.", "cadence": "Every other Monday", "sort": 4 }
+]
