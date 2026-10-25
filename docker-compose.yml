@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: tape
+      POSTGRES_PASSWORD: tape
+      POSTGRES_DB: tape
+    ports:
+      - "5434:5432"
+    volumes:
+      - tape_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tape -d tape"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  tape_pg:
