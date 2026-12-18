@@ -1,0 +1,44 @@
+{
+  "name": "web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 4200",
+    "build": "next build",
+    "start": "next start -p 4200",
+    "roundtrip": "tsx scripts/roundtrip.cts",
+    "lint": "eslint"
+  },
+  "dependencies": {
+    "@lexical/code": "^0.54.0",
+    "@lexical/link": "^0.54.0",
+    "@lexical/list": "^0.54.0",
+    "@lexical/markdown": "^0.54.0",
+    "@lexical/react": "^0.54.0",
+    "@lexical/rich-text": "^0.54.0",
+    "@lexical/selection": "^0.54.0",
+    "@lexical/table": "^0.54.0",
+    "@lexical/utils": "^0.54.0",
+    "lexical": "^0.54.0",
+    "marked": "^18.1.1",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sanitize-html": "^2.18.1"
+  },
+  "devDependencies": {
+    "@lexical/headless": "^0.54.0",
+    "@types/node": "^20",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/sanitize-html": "^2.16.2",
+    "eslint": "^9",
+    "eslint-config-next": "16.5.3",
+    "tsx": "^4.20.6",
+    "typescript": "^5"
+  },
+  "overrides": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0"
+  }
+}
