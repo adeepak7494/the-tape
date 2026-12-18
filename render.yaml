@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: the-tape-api
+    runtime: node
+    plan: free
+    # The repo root is the build context so the API can read ../content.
+    rootDir: .
+    buildCommand: cd api && npm ci --include=dev && npm run build
+    startCommand: cd api && node dist/main.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: NODE_ENV
+        value: production
+      - key: CONTENT_DIR
+        value: ../content
+      # Neon connection string, for example postgres://user:pass@ep-xxx.neon.tech/neondb?sslmode=require
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: EDITOR_EMAIL
+        sync: false
+      - key: EDITOR_PASSWORD
+        sync: false
+      # The Vercel URL of the web app, for example https://the-tape.vercel.app
+      - key: WEB_ORIGIN
+        sync: false
