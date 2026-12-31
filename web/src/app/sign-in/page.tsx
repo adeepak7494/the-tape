@@ -1,4 +1,5 @@
 import { PasswordForm } from '@/components/password-form';
+import { emailEnabled } from '@/lib/viewer';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 
@@ -13,7 +14,7 @@ export default function Page({ searchParams }: { searchParams: Promise<{ next?: 
 }
 
 async function SignIn({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const { next } = await searchParams;
+  const [{ next }, email] = await Promise.all([searchParams, emailEnabled()]);
   return (
     <PasswordForm
       action="/auth/reader"
@@ -21,6 +22,7 @@ async function SignIn({ searchParams }: { searchParams: Promise<{ next?: string 
       title="Sign in"
       dek="Subscribers pick up where the preview ends."
       button="Sign in"
+      forgotHref={email ? '/forgot-password' : undefined}
     />
   );
 }

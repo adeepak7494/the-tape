@@ -1,6 +1,8 @@
-import { apiGet, apiOrigin, getSeriesList } from '@/lib/api';
-import { cookies, headers } from 'next/headers';
+import { getSeriesList } from '@/lib/api';
+import { getViewer } from '@/lib/viewer';
+import { headers } from 'next/headers';
 import Link from 'next/link';
+import { NavLink } from './nav-link';
 import { SignOutButton } from './sign-out';
 
 export function HeaderFallback() {
@@ -33,39 +35,27 @@ export async function HomeTopbar() {
 }
 
 export async function SiteHeader() {
-  const [series, jar] = await Promise.all([getSeriesList(), cookies()]);
+  const [series, viewer] = await Promise.all([getSeriesList(), getViewer()]);
   const first = series?.[0];
-  const readerToken = jar.get('tape_reader')?.value;
-  const writerToken = jar.get('tape_writer')?.value;
-  const me = readerToken
-    ? await apiGet<{ email: string | null; entitled: boolean }>('/api/me', readerToken)
-    : null;
-  let writer = false;
-  if (writerToken) {
-    const res = await fetch(`${apiOrigin()}/api/editor/me`, {
-      cache: 'no-store',
-      headers: { Authorization: `Bearer ${writerToken}` },
-    });
-    writer = res.ok;
-  }
+  const email = viewer.writer ?? viewer.reader;
   return (
     <header className="hdr">
       <div className="wrap">
         <Link className="logo" href="/">The Tape</Link>
         <nav className="nav">
-          <Link href={first ? `/series/${first.slug}` : '/posts'}>Series</Link>
-          <Link href="/posts">Topics</Link>
-          <Link href="/about">About</Link>
-          {writer ? <Link href="/editor">Editor</Link> : null}
-          {me?.email ? (
+          <NavLink href={first ? `/series/${first.slug}` : '/posts'} match={['/series/']}>Series</NavLink>
+          <NavLink href="/posts" match={['/posts', '/topics/']}>Topics</NavLink>
+          <NavLink href="/about">About</NavLink>
+          {viewer.writer ? <NavLink href="/editor" match={['/editor', '/editor/']}>Editor</NavLink> : null}
+          {email ? (
             <>
-              <span className="meta">{me.email}</span>
-              <SignOutButton path="/auth/reader" />
+              <span className="meta">{email}{viewer.writer ? ' · Writer' : ''}</span>
+              <SignOutButton />
             </>
           ) : (
-            <Link href="/sign-in">Sign in</Link>
+            <NavLink href="/sign-in">Sign in</NavLink>
           )}
-          <Link className="btn" href="/#signup">Subscribe</Link>
+          {viewer.writer ? null : <Link className="btn" href="/#signup">Subscribe</Link>}
         </nav>
       </div>
     </header>

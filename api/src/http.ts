@@ -13,10 +13,10 @@ export class TrialDto {
   @IsEmail()
   email!: string;
 
+  @IsOptional()
   @IsString()
-  @MinLength(8)
   @MaxLength(200)
-  password!: string;
+  password?: string;
 
   @IsString()
   @MaxLength(120)
@@ -160,4 +160,22 @@ export class CsvChartDto {
 
   @IsString()
   csv!: string;
+}
+
+export class TokenDto {
+  @IsString()
+  @MaxLength(2000)
+  token!: string;
+}
+
+export class SetPasswordDto extends TokenDto {
+  @IsString()
+  @MinLength(8)
+  @MaxLength(200)
+  password!: string;
+}
+
+export class EmailDto {
+  @IsEmail()
+  email!: string;
 }

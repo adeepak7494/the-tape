@@ -26,5 +26,5 @@ async function EditPost({ params }: { params: Promise<{ slug: string }> }) {
     getCharts(token),
   ]);
   if (!post) notFound();
-  return <EditorForm key={post.updatedAt} post={post} series={series ?? []} authors={authors ?? []} tags={tags ?? []} charts={charts ?? []} />;
+  return <EditorForm key={post.slug} post={post} series={series ?? []} authors={authors ?? []} tags={tags ?? []} charts={charts ?? []} />;
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { Button, Checkbox, Group, Menu, Modal, Textarea, TextInput } from '@mantine/core';
 import { postJson } from '@/lib/http';
 import { slugify } from '@/lib/format';
 import type { Chart } from '@/lib/types';
@@ -15,8 +16,7 @@ import { MarkdownShortcutPlugin } from '@lexical/react/LexicalMarkdownShortcutPl
 import { OnChangePlugin } from '@lexical/react/LexicalOnChangePlugin';
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
 import { $getRoot, $getSelection, $isRangeSelection, $nodesOfType, type LexicalEditor } from 'lexical';
-import { useEffect, useMemo, useRef, useState, type FormEvent, type RefObject } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { $createChartNode, $createPaywallNode, ChartsContext, ChartNode, PaywallNode } from './nodes';
 import { TAPE_NODES, TAPE_TRANSFORMERS } from './transformers';
 
@@ -24,11 +24,13 @@ export function TapeEditor({
   markdown,
   charts,
   onMarkdown,
+  onLoaded,
   onChart,
 }: {
   markdown: string;
   charts: Chart[];
   onMarkdown: (markdown: string) => void;
+  onLoaded: (markdown: string) => void;
   onChart: (chart: Chart) => void;
 }) {
   const initial = useRef(markdown);
@@ -55,10 +57,10 @@ export function TapeEditor({
         <ListPlugin />
         <LinkPlugin />
         <MarkdownShortcutPlugin transformers={TAPE_TRANSFORMERS} />
-        <LoadPlugin markdown={initial.current} />
+        <LoadPlugin markdown={initial.current} onLoaded={onLoaded} />
         <OnChangePlugin onChange={(state) => {
           state.read(() => {
-            onMarkdown($convertToMarkdownString(TAPE_TRANSFORMERS).replace(/\s+$/, ''));
+            onMarkdown(currentMarkdown());
           });
         }} />
       </LexicalComposer>
@@ -66,41 +68,47 @@ export function TapeEditor({
   );
 }
 
-function LoadPlugin({ markdown }: { markdown: string }) {
+function currentMarkdown() {
+  return $convertToMarkdownString(TAPE_TRANSFORMERS).replace(/\s+$/, '');
+}
+
+function LoadPlugin({ markdown, onLoaded }: { markdown: string; onLoaded: (markdown: string) => void }) {
   const [editor] = useLexicalComposerContext();
   useEffect(() => {
     editor.update(() => {
       $convertFromMarkdownString(markdown, TAPE_TRANSFORMERS);
-    });
-  }, [editor, markdown]);
+    }, { onUpdate: () => editor.getEditorState().read(() => onLoaded(currentMarkdown())) });
+  }, [editor, markdown, onLoaded]);
   return null;
 }
 
 function Tools({ charts, onChart }: { charts: Chart[]; onChart: (chart: Chart) => void }) {
   const [editor] = useLexicalComposerContext();
   const [hasPaywall, setHasPaywall] = useState(false);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const [chartOpen, setChartOpen] = useState(false);
   useEffect(() => editor.registerUpdateListener(({ editorState }) => {
     editorState.read(() => setHasPaywall($nodesOfType(PaywallNode).length > 0));
   }), [editor]);
 
   return (
     <div className="toolrow">
-      <button className="btn ghost" type="button" disabled={hasPaywall} onClick={() => insertPaywall(editor)}>
+      <Button size="xs" variant="default" disabled={hasPaywall} onClick={() => insertPaywall(editor)}>
         {hasPaywall ? 'Paywall break added' : 'Insert paywall break'}
-      </button>
-      <select aria-label="Insert chart" defaultValue="" onChange={(event) => {
-        const id = event.target.value;
-        event.target.value = '';
-        if (id) insertChart(editor, id);
-      }}>
-        <option value="">Insert chart</option>
-        {charts.map((chart) => <option key={chart.id} value={chart.id}>{chart.title}</option>)}
-      </select>
-      <button className="btn ghost" type="button" onClick={() => dialog.current?.showModal()}>New chart from CSV</button>
-      {mounted ? createPortal(<ChartDialog dialog={dialog} onChart={(chart) => { onChart(chart); insertChart(editor, chart.id); }} />, document.body) : null}
+      </Button>
+      <Menu position="bottom-start" shadow="md">
+        <Menu.Target>
+          <Button size="xs" variant="default">Insert chart ▾</Button>
+        </Menu.Target>
+        <Menu.Dropdown>
+          {charts.length === 0 ? <Menu.Label>No charts yet</Menu.Label> : charts.map((chart) => (
+            <Menu.Item key={chart.id} onClick={() => insertChart(editor, chart.id)}>{chart.title}</Menu.Item>
+          ))}
+        </Menu.Dropdown>
+      </Menu>
+      <Button size="xs" variant="default" onClick={() => setChartOpen(true)}>New chart from CSV</Button>
+      <Modal opened={chartOpen} onClose={() => setChartOpen(false)} title="New chart" size="lg">
+        <ChartForm onCancel={() => setChartOpen(false)} onChart={(chart) => { onChart(chart); insertChart(editor, chart.id); setChartOpen(false); }} />
+      </Modal>
     </div>
   );
 }
@@ -125,13 +133,16 @@ function insertBlock(node: PaywallNode | ChartNode) {
   $getRoot().append(node);
 }
 
-function ChartDialog({ dialog, onChart }: { dialog: RefObject<HTMLDialogElement | null>; onChart: (chart: Chart) => void }) {
+function ChartForm({ onChart, onCancel }: { onChart: (chart: Chart) => void; onCancel: () => void }) {
   const [error, setError] = useState('');
+  const [id, setId] = useState('');
   const [idTouched, setIdTouched] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // The modal is a portal, so without this the event also submits the post form.
+    event.stopPropagation();
     setError('');
     const data = new FormData(event.currentTarget);
     const isSample = data.get('isSample') === 'on';
@@ -142,7 +153,7 @@ function ChartDialog({ dialog, onChart }: { dialog: RefObject<HTMLDialogElement 
     }
     setBusy(true);
     const result = await postJson('/backend/editor/charts/csv', {
-      id: String(data.get('id') ?? ''),
+      id,
       title: String(data.get('title') ?? ''),
       subtitle: String(data.get('subtitle') ?? ''),
       xLabel: String(data.get('xLabel') ?? ''),
@@ -157,40 +168,25 @@ function ChartDialog({ dialog, onChart }: { dialog: RefObject<HTMLDialogElement 
       return;
     }
     onChart(result.body as unknown as Chart);
-    event.currentTarget.reset();
-    setIdTouched(false);
-    dialog.current?.close();
   }
 
   return (
-    <dialog className="chart-dialog editor-grid" ref={dialog}>
-      <form onSubmit={onSubmit}>
-        <h2 style={{ fontSize: 28, marginBottom: 12 }}>New chart</h2>
-        <label htmlFor="chart-title">Title</label>
-        <input id="chart-title" name="title" required onChange={(event) => {
-          if (idTouched) return;
-          const id = event.currentTarget.form?.elements.namedItem('id');
-          if (id instanceof HTMLInputElement) id.value = slugify(event.target.value);
-        }} />
-        <label htmlFor="chart-id">Id</label>
-        <input id="chart-id" name="id" required pattern="[a-z0-9]+(-[a-z0-9]+)*" onChange={() => setIdTouched(true)} />
-        <label htmlFor="chart-sub">Subtitle</label>
-        <input id="chart-sub" name="subtitle" />
-        <label htmlFor="chart-x">X label</label>
-        <input id="chart-x" name="xLabel" />
-        <label htmlFor="chart-y">Y label</label>
-        <input id="chart-y" name="yLabel" />
-        <label><input name="isSample" type="checkbox" defaultChecked style={{ marginRight: 8 }} />Sample data</label>
-        <label htmlFor="chart-source">Source</label>
-        <input id="chart-source" name="source" />
-        <label htmlFor="chart-csv">CSV</label>
-        <textarea id="chart-csv" name="csv" required rows={6} placeholder={'Trade,Small,Large\n1,100,100'} style={{ width: '100%', fontFamily: 'ui-monospace, monospace', fontSize: 14 }} />
-        {error ? <p className="err">{error}</p> : null}
-        <div className="actions">
-          <button className="btn" type="submit" disabled={busy}>Save chart</button>
-          <button className="btn ghost" type="button" onClick={() => dialog.current?.close()}>Cancel</button>
-        </div>
-      </form>
-    </dialog>
+    <form onSubmit={onSubmit}>
+      <TextInput name="title" label="Title" required data-autofocus onChange={(event) => { if (!idTouched) setId(slugify(event.target.value)); }} />
+      <TextInput mt="sm" label="Id" required pattern="[a-z0-9]+(-[a-z0-9]+)*" value={id} onChange={(event) => { setIdTouched(true); setId(event.target.value); }} />
+      <TextInput mt="sm" name="subtitle" label="Subtitle" />
+      <Group mt="sm" grow>
+        <TextInput name="xLabel" label="X label" />
+        <TextInput name="yLabel" label="Y label" />
+      </Group>
+      <Checkbox mt="md" name="isSample" label="Sample data" defaultChecked />
+      <TextInput mt="sm" name="source" label="Source" />
+      <Textarea mt="sm" name="csv" label="CSV" required autosize minRows={6} placeholder={'Trade,Small,Large\n1,100,100'} styles={{ input: { fontFamily: 'ui-monospace, monospace' } }} />
+      {error ? <p className="err" role="alert">{error}</p> : null}
+      <Group mt="lg" gap="xs">
+        <Button type="submit" loading={busy}>Save chart</Button>
+        <Button variant="default" onClick={onCancel}>Cancel</Button>
+      </Group>
+    </form>
   );
 }

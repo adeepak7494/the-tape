@@ -6,6 +6,9 @@ import { normalizeEmail } from '../content/format';
 
 export type AuthUser = { id: string; role: 'writer' | 'subscriber'; email: string };
 
+/** A link sent by email. It carries no role, so it can never be used as a session. */
+export type Action = { purpose: 'trial' | 'reset' | 'newsletter'; email: string; key: string };
+
 @Injectable()
 export class AuthService {
   constructor(private readonly db: DatabaseService) {}
@@ -19,6 +22,20 @@ export class AuthService {
       const payload = jwt.verify(token, this.secret()) as { sub?: string; role?: string; email?: string };
       if ((payload.role !== 'writer' && payload.role !== 'subscriber') || !payload.sub || !payload.email) return null;
       return { id: payload.sub, role: payload.role, email: payload.email };
+    } catch {
+      return null;
+    }
+  }
+
+  signAction(action: Action): string {
+    return jwt.sign({ ...action }, this.secret(), { expiresIn: action.purpose === 'reset' ? '1h' : '24h' });
+  }
+
+  verifyAction(token: string): Action | null {
+    try {
+      const payload = jwt.verify(token, this.secret()) as Partial<Action>;
+      if (!payload.purpose || !payload.email || typeof payload.key !== 'string') return null;
+      return { purpose: payload.purpose, email: payload.email, key: payload.key };
     } catch {
       return null;
     }

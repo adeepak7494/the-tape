@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${newsreader.variable}`}>
+    <html lang="en" data-mantine-color-scheme="light" className={`${inter.variable} ${newsreader.variable}`}>
       <body>
         <Suspense fallback={null}>
           <HomeTopbar />

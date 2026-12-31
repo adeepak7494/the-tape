@@ -1,6 +1,7 @@
 import { MarkdownBody } from '@/components/markdown-body';
 import { SignupForm } from '@/components/signup-form';
 import { getPost } from '@/lib/api';
+import { emailEnabled } from '@/lib/viewer';
 import { formatDate, mediaSrc, readingLabel } from '@/lib/format';
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
@@ -29,7 +30,7 @@ export default function Page({ params }: { params: Promise<{ slug: string }> }) 
 async function Article({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const token = (await cookies()).get('tape_reader')?.value;
-  const post = await getPost(slug, token);
+  const [post, emailLink] = await Promise.all([getPost(slug, token), emailEnabled()]);
   if (!post) notFound();
   const hero = mediaSrc(post.heroImage);
 
@@ -60,7 +61,7 @@ async function Article({ params }: { params: Promise<{ slug: string }> }) {
             <div className="kicker">Subscriber story</div>
             <h2>Keep reading with a free 30-day trial</h2>
             <p>The rest of this post is for subscribers. Start a free 30-day trial. No card needed.</p>
-            <SignupForm mode="trial" source={`article:${post.slug}`} id="art-email" button="Start free trial" />
+            <SignupForm mode="trial" source={`article:${post.slug}`} id="art-email" button="Start free trial" emailLink={emailLink} />
             <div className="alt">Already a subscriber? <Link href={`/sign-in?next=/posts/${post.slug}`}>Sign in</Link></div>
           </div>
         ) : null}

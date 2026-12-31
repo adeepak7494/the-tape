@@ -50,7 +50,7 @@ h1,h2,h3,p{margin:0}
 .signup h2{font-size:34px;line-height:1.15;margin-bottom:10px}
 .signup p{font-size:16px;line-height:1.5;color:#5C574C}
 .signup .r{flex:1 1 360px;min-width:0}
-label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+label:not([class*=mantine]){display:block;font-size:13px;font-weight:600;margin-bottom:6px}
 input[type=email],input[type=search],input[type=password]{width:100%;height:48px;padding:0 14px;font-size:16px;border:1px solid #16140F;border-radius:4px;background:#fff;font-family:inherit}
 .row{display:flex;flex-wrap:wrap;gap:10px}
 .row input{flex:1 1 220px;min-width:0;width:auto}
@@ -125,33 +125,46 @@ figcaption{font-family:var(--font-inter), system-ui, sans-serif;font-size:13px;c
 .body pre{overflow:auto;padding:12px 14px;background:#fff;border:1px solid #E2DED3;font-size:14px}
 button.linkish{background:none;border:0;padding:0;font:inherit;font-weight:600;cursor:pointer;color:inherit}
 button.linkish:hover{color:#B3261E}
-.editor-grid{display:flex;flex-wrap:wrap;gap:32px;padding-top:28px;padding-bottom:64px}
-.editor-grid .fields,.editor-grid .preview{flex:1 1 420px;min-width:0}
-.editor-grid textarea{width:100%;min-height:320px;font-family:ui-monospace,monospace;font-size:14px;line-height:1.5;padding:12px;border:1px solid #16140F;border-radius:4px;background:#fff}
-.editor-grid select,.editor-grid input[type=text],.editor-grid input[type=password],.editor-grid input[type=datetime-local],.editor-grid input[type=email]{width:100%;height:48px;padding:0 14px;font-size:16px;border:1px solid #16140F;border-radius:4px;background:#fff;font-family:inherit}
-.field{margin-bottom:16px}
-.checks{display:flex;flex-wrap:wrap;gap:8px 16px}
-.checks label{font-weight:500}
 .err{background:#fff;border:1px solid #B3261E;color:#8F1D17;padding:12px 14px;margin-bottom:16px}
-.preview-pane{background:#fff;border:1px solid #E2DED3;padding:8px 8px 20px}
 .paybreak{border-top:2px dashed #B3261E;margin:28px 0 12px;padding-top:8px;font-family:var(--font-inter),system-ui,sans-serif;font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:#B3261E}
 .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
 .btn.dark{background:#16140F}
 .btn.ghost{background:transparent;color:#16140F;border:1px solid #16140F}
 .btn.ghost:hover{background:#16140F;color:#fff}
-dialog.chart-dialog{border:1px solid #16140F;padding:28px;max-width:560px;width:calc(100% - 32px)}
-dialog.chart-dialog::backdrop{background:rgba(22,20,15,.4)}
-.editor-list a{display:block;padding:18px 0;border-bottom:1px solid #E2DED3}
-.editor-list h2{font-size:26px;margin:6px 0}
+/* editor */
+.desk-bar{position:sticky;top:0;z-index:5;background:#FBFAF7;border-bottom:1px solid #E2DED3}
+.desk-bar .wrap{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:10px;padding-bottom:10px}
+.desk-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:40px;padding-top:32px;padding-bottom:80px;align-items:start}
+.desk-main{width:100%;max-width:720px;margin:0 auto;min-width:0}
+.title-input.title-input{font-family:var(--font-newsreader),Georgia,serif;font-size:42px;line-height:1.15;font-weight:700;letter-spacing:-.6px;padding:0;margin-bottom:10px}
+.dek-input.dek-input{font-family:var(--font-newsreader),Georgia,serif;font-size:21px;line-height:1.45;color:#5C574C;padding:0;margin-bottom:20px}
+.hint{margin-top:10px}
+.preview-pane h1{font-size:42px;line-height:1.15;margin-bottom:10px}
+.preview-pane .dek{font-family:var(--font-newsreader),Georgia,serif;font-size:21px;line-height:1.45;color:#5C574C;margin-bottom:28px}
+@media(max-width:900px){.desk-grid{grid-template-columns:minmax(0,1fr);gap:28px}.desk-bar{position:static}.title-input.title-input{font-size:32px}}
+.editor-list a{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:18px 0;border-bottom:1px solid #E2DED3}
+.editor-list h2{font-size:22px;line-height:1.3;margin:0 0 6px}
 .editor-surface{position:relative}
-.lexical-editor{min-height:420px;padding:16px 18px;background:#fff;border:1px solid #16140F;border-radius:4px;font-family:var(--font-newsreader),Georgia,serif;font-size:20px;line-height:1.6}
-.lexical-editor:focus{outline:2px solid #B3261E;outline-offset:2px}
+.lexical-editor{min-height:460px;padding:20px 0;font-family:var(--font-newsreader),Georgia,serif;font-size:21px;line-height:1.65}
+.lexical-editor:focus{outline:none}
+.editor-surface:focus-within{box-shadow:-14px 0 0 -12px #B3261E}
 .lexical-editor p{margin:0 0 16px}
 .lexical-editor h2{font-size:32px;line-height:1.2;margin:24px 0 12px}
 .lexical-editor h3{font-size:26px;margin:20px 0 10px}
 .lexical-editor ul,.lexical-editor ol{margin:0 0 16px;padding-left:1.25em}
 .lexical-editor blockquote{margin:0 0 16px;padding-left:16px;border-left:3px solid #B3261E;color:#5C574C}
 .lexical-editor a{color:#B3261E}
-.lexical-placeholder{position:absolute;top:18px;left:20px;color:#8A8478;pointer-events:none;font-family:var(--font-newsreader),Georgia,serif;font-size:20px}
-.toolrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
-.toolrow select{width:auto;min-width:180px;height:42px}
+.lexical-placeholder{position:absolute;top:20px;left:0;color:#8A8478;pointer-events:none;font-family:var(--font-newsreader),Georgia,serif;font-size:20px}
+.toolrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-top:1px solid #E2DED3;border-bottom:1px solid #E2DED3}
+
+.topic-count{margin:14px 0 8px}
+a.mantine-Button-root,a.mantine-Button-root:hover{color:var(--button-color)}
+.lexical-editor .paybreak{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.block-controls{display:inline-flex;gap:6px;letter-spacing:0;text-transform:none}
+.block-controls button{border:1px solid #CFCABB;background:#fff;border-radius:6px;padding:4px 10px;font:600 12px var(--font-inter),system-ui,sans-serif;color:#16140F;cursor:pointer}
+.block-controls button:hover{border-color:#16140F}
+.chart-block{margin:24px 0}
+.chart-block .block-controls{display:flex;justify-content:flex-end}
+.chart-block figure{margin:8px 0 0}
+.nav a[aria-current=page]:not(.btn){color:#B3261E;box-shadow:0 2px 0 #B3261E}
+.editor-list .mantine-Badge-root{flex:none}

@@ -1,9 +1,10 @@
 import { Controller, Get, Header, NotFoundException, Param, Post, Query, Req, Res, UseGuards, Body } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { AuthService, type AuthUser } from './auth/auth.service';
-import { WriterGuard } from './auth/writer.guard';
-import { ChartDto, CsvChartDto, ImportDto, LoginDto, NewsletterDto, SavePostDto, TrialDto } from './http';
+import { Roles, RolesGuard } from './auth/roles.guard';
+import { ChartDto, CsvChartDto, ImportDto, LoginDto, NewsletterDto, SavePostDto, TrialDto, EmailDto, SetPasswordDto, TokenDto } from './http';
 import { EditorService } from './editor/editor.service';
+import { MailService } from './mail/mail.service';
 import { PostsService } from './posts/posts.service';
 import { SubscribeService } from './subscribe/subscribe.service';
 import { DatabaseService } from './db/database.service';
@@ -16,6 +17,7 @@ export class AppController {
     private readonly subscribe: SubscribeService,
     private readonly editor: EditorService,
     private readonly db: DatabaseService,
+    private readonly mail: MailService,
   ) {}
 
   @Get('health')
@@ -76,6 +78,26 @@ export class AppController {
     return this.subscribe.startTrial(body.email, body.password, body.source);
   }
 
+  @Get('config')
+  config() {
+    return { email: this.mail.enabled() };
+  }
+
+  @Post('subscribe/confirm')
+  confirmNewsletter(@Body() body: TokenDto) {
+    return this.subscribe.confirmNewsletter(body.token);
+  }
+
+  @Post('password/forgot')
+  forgotPassword(@Body() body: EmailDto) {
+    return this.subscribe.forgotPassword(body.email);
+  }
+
+  @Post('password')
+  setPassword(@Body() body: SetPasswordDto) {
+    return this.subscribe.setPassword(body.token, body.password);
+  }
+
   @Post('login')
   login(@Body() body: LoginDto) {
     return this.subscribe.login(body.email, body.password);
@@ -94,19 +116,19 @@ export class AppController {
   }
 
   @Get('editor/me')
-  @UseGuards(WriterGuard)
+  @UseGuards(RolesGuard) @Roles('writer')
   writerMe(@Req() req: Request & { user?: AuthUser }) {
     return { email: req.user?.email };
   }
 
   @Get('editor/posts')
-  @UseGuards(WriterGuard)
+  @UseGuards(RolesGuard) @Roles('writer')
   editorPosts() {
     return this.editor.list();
   }
 
   @Get('editor/posts/:slug/export')
-  @UseGuards(WriterGuard)
+  @UseGuards(RolesGuard) @Roles('writer')
   async exportPost(@Param('slug') slug: string, @Res() res: Response) {
     const file = await this.editor.exportMarkdown(slug);
     res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
@@ -115,43 +137,43 @@ export class AppController {
   }
 
   @Get('editor/posts/:slug')
-  @UseGuards(WriterGuard)
+  @UseGuards(RolesGuard) @Roles('writer')
   editorPost(@Param('slug') slug: string) {
     return this.editor.get(slug);
   }
 
   @Post('editor/posts')
-  @UseGuards(WriterGuard)
+  @UseGuards(RolesGuard) @Roles('writer')
   createPost(@Body() body: SavePostDto) {
     return this.editor.save(null, body);
   }
 
   @Post('editor/posts/:slug')
-  @UseGuards(WriterGuard)
+  @UseGuards(RolesGuard) @Roles('writer')
   updatePost(@Param('slug') slug: string, @Body() body: SavePostDto) {
     return this.editor.save(slug, body);
   }
 
   @Post('editor/import')
-  @UseGuards(WriterGuard)
+  @UseGuards(RolesGuard) @Roles('writer')
   importPost(@Body() body: ImportDto) {
     return this.editor.importMarkdown(body.markdown);
   }
 
   @Get('editor/charts')
-  @UseGuards(WriterGuard)
+  @UseGuards(RolesGuard) @Roles('writer')
   charts() {
     return this.editor.charts();
   }
 
   @Post('editor/charts')
-  @UseGuards(WriterGuard)
+  @UseGuards(RolesGuard) @Roles('writer')
   saveChart(@Body() body: ChartDto) {
     return this.editor.saveChart(body);
   }
 
   @Post('editor/charts/csv')
-  @UseGuards(WriterGuard)
+  @UseGuards(RolesGuard) @Roles('writer')
   chartCsv(@Body() body: CsvChartDto) {
     return this.editor.chartFromCsv(body);
   }

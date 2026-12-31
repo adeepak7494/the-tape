@@ -27,3 +27,8 @@ services:
       # The Vercel URL of the web app, for example https://the-tape.vercel.app
       - key: WEB_ORIGIN
         sync: false
+      # Account email (confirmation and password reset). Off until both are set.
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false

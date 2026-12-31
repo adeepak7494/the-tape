@@ -10,15 +10,19 @@ export function SignupForm({
   id,
   button,
   layout = 'stack',
+  emailLink = false,
 }: {
   mode: 'newsletter' | 'trial';
   source: string;
   id: string;
   button: string;
   layout?: 'row' | 'stack';
+  /** Trial only: the password is chosen from an emailed link. */
+  emailLink?: boolean;
 }) {
   const router = useRouter();
   const [done, setDone] = useState(false);
+  const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -33,13 +37,14 @@ export function SignupForm({
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    const body = (await res.json().catch(() => null)) as { message?: string | string[] } | null;
+    const body = (await res.json().catch(() => null)) as { message?: string | string[]; pending?: boolean } | null;
     if (!res.ok) {
       setError(errorText(body, 'Could not save that.'));
       return;
     }
+    setPending(Boolean(body?.pending));
     setDone(true);
-    if (mode === 'trial') router.refresh();
+    if (mode === 'trial' && !body?.pending) router.refresh();
   }
 
   return (
@@ -50,7 +55,7 @@ export function SignupForm({
           <input id={id} type="email" name="email" placeholder="you@example.com" required />
           {layout === 'row' ? <button className="btn" type="submit">{button}</button> : null}
         </div>
-        {mode === 'trial' ? (
+        {mode === 'trial' && !emailLink ? (
           <>
             <label htmlFor={`${id}-password`}>Password</label>
             <input id={`${id}-password`} type="password" name="password" minLength={8} required placeholder="At least 8 characters" />
@@ -58,9 +63,13 @@ export function SignupForm({
         ) : null}
         {layout === 'stack' ? <button className="btn" type="submit">{button}</button> : null}
         {error ? <p className="small" style={{ color: '#B3261E' }}>{error}</p> : null}
-        {mode === 'newsletter' && layout === 'row' ? <div className="small">No spam. Unsubscribe in one click.</div> : null}
+        {mode === 'newsletter' && layout === 'row' ? <div className="small">No spam.</div> : null}
       </form>
-      <div className="ok">{mode === 'trial' ? 'Trial started. The rest of this post is unlocked.' : 'You are in. Check your inbox to confirm.'}</div>
+      <div className="ok" role="status">
+        {pending
+          ? mode === 'trial' ? 'Check your inbox. The link there starts your trial.' : 'Check your inbox to confirm.'
+          : mode === 'trial' ? 'Trial started. The rest of this post is unlocked.' : 'You are on the list.'}
+      </div>
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { postJson } from '@/lib/http';
 import { safePath } from '@/lib/format';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FormEvent, useState } from 'react';
 
@@ -11,12 +12,14 @@ export function PasswordForm({
   title,
   dek,
   button,
+  forgotHref,
 }: {
   action: '/auth/reader' | '/auth/writer';
   nextPath: string;
   title: string;
   dek: string;
   button: string;
+  forgotHref?: string;
 }) {
   const router = useRouter();
   const [error, setError] = useState('');
@@ -48,6 +51,7 @@ export function PasswordForm({
           {error ? <p className="err" style={{ marginTop: 16 }}>{error}</p> : null}
           <button className="btn" type="submit" style={{ marginTop: 16, height: 48, padding: '0 22px' }}>{button}</button>
         </form>
+        {forgotHref ? <p className="meta" style={{ marginTop: 16 }}><Link href={forgotHref}>Forgot password?</Link></p> : null}
       </section>
     </main>
   );

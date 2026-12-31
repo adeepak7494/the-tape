@@ -5,6 +5,7 @@ import { Client } from 'pg';
 import request from 'supertest';
 import { AppModule } from './app.module';
 import { ImportService } from './content/import.service';
+import { MailService } from './mail/mail.service';
 import { DatabaseService } from './db/database.service';
 
 describe('API', () => {
@@ -28,6 +29,43 @@ describe('API', () => {
 
   afterAll(async () => {
     await app.close();
+  });
+
+  it('keeps editor routes to the writer role', async () => {
+    const http = app.getHttpServer();
+    const reader = await request(http).post('/api/trial').send({ email: 'role-check@example.com', password: 'trial-pass-1', source: 'role-test' }).expect(201);
+    await request(http).get('/api/editor/posts').expect(401);
+    await request(http).get('/api/editor/posts').set('Authorization', `Bearer ${reader.body.token}`).expect(403);
+  });
+
+  it('starts an emailed trial only from the link, and resets a password once', async () => {
+    const http = app.getHttpServer();
+    const mail = app.get(MailService);
+    const sent: string[] = [];
+    const on = jest.spyOn(mail, 'enabled').mockReturnValue(true);
+    const send = jest.spyOn(mail, 'send').mockImplementation(async (_to, _subject, text) => { sent.push(text); });
+    const lastToken = () => decodeURIComponent(/token=([^\s]+)/.exec(sent[sent.length - 1])![1]);
+    const email = 'owner@example.com';
+
+    const asked = await request(http).post('/api/trial').send({ email, password: 'attacker-pass', source: 'test' }).expect(201);
+    expect(asked.body).toEqual({ pending: true });
+    await request(http).post('/api/login').send({ email, password: 'attacker-pass' }).expect(401);
+
+    const welcome = lastToken();
+    await request(http).get('/api/editor/posts').set('Authorization', `Bearer ${welcome}`).expect(401);
+    const started = await request(http).post('/api/password').send({ token: welcome, password: 'owner-pass-1' }).expect(201);
+    expect(started.body.entitled).toBe(true);
+    await request(http).post('/api/password').send({ token: welcome, password: 'owner-pass-2' }).expect(400);
+
+    await request(http).post('/api/password/forgot').send({ email }).expect(201);
+    await request(http).post('/api/password').send({ token: lastToken(), password: 'owner-pass-3' }).expect(201);
+    await request(http).post('/api/login').send({ email, password: 'owner-pass-3' }).expect(201);
+    const before = sent.length;
+    await request(http).post('/api/password/forgot').send({ email: 'nobody@example.com' }).expect(201);
+    expect(sent.length).toBe(before);
+
+    on.mockRestore();
+    send.mockRestore();
   });
 
   it('hides paid text, paid charts, and drafts from anonymous readers', async () => {
