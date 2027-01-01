@@ -82,7 +82,7 @@ async function Home() {
       </section>
       <section className="wrap" id="signup" style={{ paddingTop: 48, paddingBottom: 64 }}>
         <div className="signup">
-          <div className="l"><h2>One email on Sunday evening</h2><p>The week’s posts, the trade journal entry, and one chart worth studying. This is an email list only. To read subscriber posts, <Link href="/join" style={{ textDecoration: 'underline' }}>create a free account</Link>.</p></div>
+          <div className="l"><h2>One email on Sunday evening</h2><p>The week’s posts, the trade journal entry, and one chart worth studying. Free to join.</p></div>
           <div className="r">
             <SignupForm mode="newsletter" source="home" id="home-email" button="Get the Sunday email" layout="row" />
           </div>

@@ -68,7 +68,7 @@ describe('API', () => {
     send.mockRestore();
   });
 
-  it('hides paid text, paid charts, and drafts from anonymous readers', async () => {
+  it('serves every published post in full and keeps drafts private', async () => {
     const writer = await writerToken();
     await request(app.getHttpServer()).post('/api/editor/charts').set('Authorization', writer).send({
       id: 'secret-chart', title: 'Secret paid chart', isSample: true, source: 'sample', x: ['1'], series: [{ name: 'Hidden', values: [1] }],
@@ -90,16 +90,15 @@ describe('API', () => {
     })).expect(201);
 
     const anon = await request(app.getHttpServer()).get('/api/posts/position-size-that-decides').expect(200);
-    expect(JSON.stringify(anon.body)).not.toContain('subscriber-only');
-    expect(anon.body.paidMd).toBeUndefined();
-    expect(anon.body.body).toBeUndefined();
-    expect(anon.body.locked).toBe(true);
+    expect(anon.body.locked).toBe(false);
+    expect(anon.body.access).toBe('free');
     expect(anon.body.previewMd).toContain('survivable');
-    expect(anon.headers['cache-control']).toContain('no-store');
+    expect(anon.body.previewMd).toContain('subscriber-only');
+    expect(anon.body.previewMd).not.toContain('<!--more-->');
 
-    const secret = await request(app.getHttpServer()).get('/api/posts/paid-with-secret-chart').expect(200);
-    expect(JSON.stringify(secret.body)).not.toContain('Secret paid chart');
-    expect(JSON.stringify(secret.body)).not.toContain('Secret section');
+    const once = await request(app.getHttpServer()).get('/api/posts/paid-with-secret-chart').expect(200);
+    expect(JSON.stringify(once.body)).toContain('Secret paid chart');
+    expect(once.body.previewMd).toContain('Secret section');
 
     const free = await request(app.getHttpServer()).get('/api/posts/open-note').expect(200);
     expect(free.body.previewMd).toContain('And this too.');
@@ -107,43 +106,20 @@ describe('API', () => {
     expect(free.body.locked).toBe(false);
 
     const list = await request(app.getHttpServer()).get('/api/posts').expect(200);
-    expect(JSON.stringify(list.body)).not.toContain('subscriber-only');
     expect(JSON.stringify(list.body)).not.toContain('hidden-draft');
-    expect(list.body.some((post: { slug: string }) => post.slug === 'position-size-that-decides')).toBe(true);
-
-    const missed = await request(app.getHttpServer()).get('/api/posts').query({ q: 'worksheet' }).expect(200);
-    expect(missed.body).toEqual([]);
-    const found = await request(app.getHttpServer()).get('/api/posts').query({ q: 'survivable' }).expect(200);
+    const found = await request(app.getHttpServer()).get('/api/posts').query({ q: 'worksheet' }).expect(200);
     expect(found.body.map((post: { slug: string }) => post.slug)).toContain('position-size-that-decides');
 
     await request(app.getHttpServer()).get('/api/posts/hidden-draft').expect(404);
     await request(app.getHttpServer()).get('/api/editor/posts').expect(401);
-
-    const writerRead = await request(app.getHttpServer()).get('/api/posts/position-size-that-decides').set('Authorization', writer).expect(200);
-    expect(writerRead.body.locked).toBe(false);
-    expect(writerRead.body.paidMd).toContain('subscriber-only');
   });
 
-  it('returns paid text to subscribers and the writer only', async () => {
-    const trial = await request(app.getHttpServer()).post('/api/trial').send({
-      email: 'reader@example.com', password: 'trial-pass', source: 'article:position-size-that-decides',
+  it('keeps subscriber accounts working', async () => {
+    await request(app.getHttpServer()).post('/api/trial').send({
+      email: 'reader@example.com', password: 'trial-pass', source: 'home',
     }).expect(201);
-    const open = await request(app.getHttpServer()).get('/api/posts/position-size-that-decides').set('Authorization', `Bearer ${trial.body.token}`).expect(200);
-    expect(open.body.locked).toBe(false);
-    expect(open.body.paidMd).toContain('subscriber-only');
-    expect(open.body.previewMd).not.toContain('subscriber-only');
-
-    const db = app.get(DatabaseService);
-    await db.query(`UPDATE subscriptions SET status = 'trialing', trial_ends_at = now() - interval '1 day' WHERE subscriber_id = (SELECT id FROM subscribers WHERE email = 'reader@example.com')`);
-    const later = await request(app.getHttpServer()).get('/api/posts/position-size-that-decides').set('Authorization', `Bearer ${trial.body.token}`).expect(200);
-    expect(later.body.locked).toBe(false);
-    const writer = await writerToken();
-    const asWriter = await request(app.getHttpServer()).get('/api/posts/position-size-that-decides').set('Authorization', writer).expect(200);
-    expect(asWriter.body.locked).toBe(false);
-
     await request(app.getHttpServer()).post('/api/subscribe').send({ email: 'news@example.com', source: 'home' }).expect(201);
     await request(app.getHttpServer()).post('/api/login').send({ email: 'news@example.com', password: 'trial-pass' }).expect(401);
-    await request(app.getHttpServer()).get('/api/posts/position-size-that-decides').set('Authorization', 'Bearer not-a-token').expect(200);
   });
 
   it('exports a post in the markdown format and imports it back', async () => {
@@ -158,7 +134,7 @@ describe('API', () => {
     expect(imported.body.title).toContain('next month');
     const anon = await request(app.getHttpServer()).get('/api/posts/position-size-that-decides').expect(200);
     expect(anon.body.title).toContain('next month');
-    expect(JSON.stringify(anon.body)).not.toContain('subscriber-only');
+    expect(anon.body.previewMd).toContain('subscriber-only');
   });
 
   async function writerToken(): Promise<string> {

@@ -43,7 +43,7 @@ function fieldsOf(post: EditorPost): Fields {
     series: post.series.slug,
     author: post.author.slug,
     tags: post.tags.map((tag) => tag.slug),
-    access: post.access,
+    access: 'free',
     publishedAt: toLocalInput(post.publishedAt),
     heroImage: post.heroImage ?? '',
     heroAlt: post.heroAlt ?? '',
@@ -51,8 +51,6 @@ function fieldsOf(post: EditorPost): Fields {
     seoDescription: post.seoDescription ?? '',
   };
 }
-
-const NO_BREAK = 'Subscriber posts need a paywall break. Insert one, or set Access to Free.';
 
 export function EditorForm({
   post,
@@ -76,7 +74,8 @@ export function EditorForm({
   const [seriesSlug, setSeriesSlug] = useState(post?.series.slug ?? series[0]?.slug ?? '');
   const [authorSlug, setAuthorSlug] = useState(post?.author.slug ?? authors[0]?.slug ?? '');
   const [chosenTags, setChosenTags] = useState<string[]>(post?.tags.map((tag) => tag.slug) ?? []);
-  const [access, setAccess] = useState<Access>(post?.access ?? 'free');
+  // There is no paywall, so every save is a free post.
+  const access: Access = 'free';
   const [featured, setFeatured] = useState(post?.featured ?? false);
   const [heroImage, setHeroImage] = useState(post?.heroImage ?? '');
   const [heroAlt, setHeroAlt] = useState(post?.heroAlt ?? '');
@@ -113,7 +112,6 @@ export function EditorForm({
     setSeriesSlug(next.series.slug);
     setAuthorSlug(next.author.slug);
     setChosenTags(next.tags.map((tag) => tag.slug));
-    setAccess(next.access);
     setFeatured(next.featured);
     setHeroImage(next.heroImage ?? '');
     setHeroAlt(next.heroAlt ?? '');
@@ -133,14 +131,6 @@ export function EditorForm({
     const status = statusRef.current;
     if (status === 'scheduled' && !publishedAt) {
       setError('Choose a time before scheduling.');
-      return;
-    }
-    // The API enforces the same rule; checking here says so before anything is sent.
-    if (access === 'paid' && !bodyRef.current.includes('<!--more-->')) {
-      setError(NO_BREAK);
-      setNotice('');
-      setPanels((open) => (open.includes('publishing') ? open : [...open, 'publishing']));
-      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
     setError('');
@@ -237,12 +227,7 @@ export function EditorForm({
   const dirty = version !== savedVersion || (savedBody !== null && markdown !== savedBody);
   const unchanged = Boolean(post) && !dirty;
 
-  const marker = markdown.indexOf('<!--more-->');
-  const missingBreak = access === 'paid' && marker === -1;
-  // Drop the message as soon as the problem is fixed.
-  const shownError = error === NO_BREAK && !missingBreak ? '' : error;
-  const preview = marker === -1 ? markdown : markdown.slice(0, marker);
-  const paid = marker === -1 ? '' : markdown.slice(marker + '<!--more-->'.length);
+  const preview = markdown.replace('<!--more-->', '');
 
   return (
     <main className="desk">
@@ -278,7 +263,7 @@ export function EditorForm({
 
         <div className="wrap desk-grid">
           <div className="desk-main">
-            {shownError ? <p className="err" role="alert">{shownError}</p> : null}
+            {error ? <p className="err" role="alert">{error}</p> : null}
             <div hidden={view !== 'write'}>
               <Textarea aria-label="Title" variant="unstyled" autosize minRows={1} value={title} maxLength={120} required withAsterisk={false} placeholder="Title"
                 classNames={{ input: 'title-input' }}
@@ -301,9 +286,7 @@ export function EditorForm({
               <article className="preview-pane">
                 <h1>{title || 'Untitled'}</h1>
                 {dek ? <p className="dek">{dek}</p> : null}
-                {preview.trim() ? <MarkdownBody markdown={preview} charts={chartList} fade={marker !== -1} /> : <p className="meta">Nothing written yet.</p>}
-                {marker !== -1 ? <div className="paybreak">Subscribers continue</div> : null}
-                {paid.trim() ? <MarkdownBody markdown={paid} charts={chartList} /> : null}
+                {preview.trim() ? <MarkdownBody markdown={preview} charts={chartList} /> : <p className="meta">Nothing written yet.</p>}
               </article>
             ) : null}
           </div>
@@ -313,11 +296,7 @@ export function EditorForm({
               <Accordion.Item value="publishing">
                 <Accordion.Control>Publishing</Accordion.Control>
                 <Accordion.Panel>
-                  <Select label="Access" allowDeselect={false} value={access} onChange={(value) => { if (value) setAccess(value as Access); }}
-                    description={access === 'paid' ? 'Text after the paywall break is for subscribers.' : undefined}
-                    error={missingBreak ? 'No paywall break yet.' : undefined}
-                    data={[{ value: 'free', label: 'Free' }, { value: 'paid', label: 'Subscribers' }]} />
-                  <DateTimePicker mt="sm" label="Publish time, Asia/Kolkata" clearable placeholder="Not set" valueFormat="D MMM YYYY, HH:mm"
+                  <DateTimePicker label="Publish time, Asia/Kolkata" clearable placeholder="Not set" valueFormat="D MMM YYYY, HH:mm"
                     value={publishedAt ? `${publishedAt.replace('T', ' ')}:00` : null}
                     onChange={(value) => setPublishedAt(value ? value.replace(' ', 'T').slice(0, 16) : '')} />
                   <Select mt="sm" label="Author" allowDeselect={false} value={authorSlug} onChange={(value) => { if (value) setAuthorSlug(value); }}

@@ -5,6 +5,10 @@ const api = process.env.API_URL ?? 'http://localhost:3000';
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // Reader accounts have no screens while every post is free.
+  async redirects() {
+    return ['/join', '/sign-in'].map((source) => ({ source, destination: '/', permanent: false }));
+  },
   async rewrites() {
     return [{ source: '/api/:path*', destination: `${api}/api/:path*` }];
   },

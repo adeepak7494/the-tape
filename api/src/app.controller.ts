@@ -60,13 +60,8 @@ export class AppController {
   }
 
   @Get('posts/:slug')
-  @Header('Cache-Control', 'private, no-store')
-  @Header('Vary', 'Authorization')
-  async post(@Param('slug') slug: string, @Req() req: Request) {
-    const user = this.auth.userFromHeader(req.headers.authorization);
-    // The writer reads everything; a subscriber reads everything while the account exists.
-    const entitled = user?.role === 'writer' || (user?.role === 'subscriber' && (await this.auth.entitled(user.id)));
-    return this.posts.getPublic(slug, entitled);
+  post(@Param('slug') slug: string) {
+    return this.posts.getPublic(slug);
   }
 
   @Post('subscribe')

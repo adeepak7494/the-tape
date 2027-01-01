@@ -85,14 +85,15 @@ export class PostsService {
          AND ($2::text IS NULL OR EXISTS (
            SELECT 1 FROM post_tags pt JOIN tags t ON t.id = pt.tag_id
            WHERE pt.post_id = p.id AND t.slug = $2))
-         AND ($3::text IS NULL OR p.title ILIKE $3 ESCAPE '\\' OR p.dek ILIKE $3 ESCAPE '\\' OR p.preview_md ILIKE $3 ESCAPE '\\')
+         AND ($3::text IS NULL OR p.title ILIKE $3 ESCAPE '\\' OR p.dek ILIKE $3 ESCAPE '\\' OR p.body_md ILIKE $3 ESCAPE '\\')
        ORDER BY p.published_at DESC, p.slug ASC`,
       [filter.series || null, filter.tag || null, like],
     );
     return rows.map((row) => this.card(row));
   }
 
-  async getPublic(slug: string, entitled: boolean) {
+  /** There is no paywall: every published post is served in full, whatever its stored access. */
+  async getPublic(slug: string) {
     await this.publishDue();
     const rows = await this.db.query<PostRow>(
       `${POST_SELECT} WHERE p.slug = $1 AND p.status = 'published' AND p.published_at <= now()`,
@@ -100,8 +101,7 @@ export class PostsService {
     );
     const row = rows[0];
     if (!row) throw new NotFoundException('Post not found');
-    const locked = row.access === 'paid' && !entitled;
-    const visible = locked ? row.preview_md : row.access === 'free' ? row.body_md : `${row.preview_md}\n\n${row.paid_md}`;
+    const visible = row.access === 'paid' ? `${row.preview_md}\n\n${row.paid_md}` : row.body_md;
     const charts = await this.chartsFor(visible);
     const related = await this.db.query<PostRow>(
       `${POST_SELECT}
@@ -113,7 +113,7 @@ export class PostsService {
       slug: row.slug,
       title: row.title,
       dek: row.dek,
-      access: row.access,
+      access: 'free',
       publishedAt: formatIsoOffset(new Date(row.published_at!)),
       heroImage: row.hero_image,
       heroAlt: row.hero_alt,
@@ -124,12 +124,11 @@ export class PostsService {
       tags: row.tags ?? [],
       readingMinutes: readingMinutes(row.body_md),
       wordCount: wordCount(row.body_md),
-      previewMd: locked || row.access === 'paid' ? row.preview_md : row.body_md,
-      locked,
+      previewMd: visible,
+      locked: false,
       charts,
       related: related.map((item) => this.card(item)),
     };
-    if (!locked && row.access === 'paid') post.paidMd = row.paid_md;
     return post;
   }
 
@@ -138,7 +137,7 @@ export class PostsService {
       slug: row.slug,
       title: row.title,
       dek: row.dek,
-      access: row.access,
+      access: 'free',
       publishedAt: formatIsoOffset(new Date(row.published_at!)),
       featured: row.featured,
       readingMinutes: readingMinutes(row.body_md),

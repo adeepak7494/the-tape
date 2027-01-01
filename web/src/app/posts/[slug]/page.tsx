@@ -1,10 +1,7 @@
 import { MarkdownBody } from '@/components/markdown-body';
-import { SignupForm } from '@/components/signup-form';
 import { getPost } from '@/lib/api';
-import { emailEnabled } from '@/lib/viewer';
 import { formatDate, mediaSrc, readingLabel } from '@/lib/format';
 import type { Metadata } from 'next';
-import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
@@ -29,12 +26,7 @@ export default function Page({ params }: { params: Promise<{ slug: string }> }) 
 
 async function Article({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const jar = await cookies();
-  const writer = jar.get('tape_writer')?.value;
-  const reader = jar.get('tape_reader')?.value;
-  let [post, emailLink] = await Promise.all([getPost(slug, writer ?? reader), emailEnabled()]);
-  // An expired writer session must not hide what the reader session unlocks.
-  if (post?.locked && writer && reader) post = await getPost(slug, reader);
+  const post = await getPost(slug);
   if (!post) notFound();
   const hero = mediaSrc(post.heroImage);
 
@@ -48,7 +40,6 @@ async function Article({ params }: { params: Promise<{ slug: string }> }) {
           <b>{post.author.name}</b>
           <span>{formatDate(post.publishedAt)}</span>
           <span>{readingLabel(post.readingMinutes)}</span>
-          {post.locked ? <span className="pill">Free preview</span> : post.access === 'paid' ? <span className="pill">Subscriber</span> : null}
         </div>
         {hero ? (
           <figure style={{ margin: '28px 0 0' }}>
@@ -57,18 +48,8 @@ async function Article({ params }: { params: Promise<{ slug: string }> }) {
           </figure>
         ) : null}
         <div style={{ paddingTop: 32 }}>
-          <MarkdownBody markdown={post.previewMd} charts={post.charts} fade={post.locked} />
+          <MarkdownBody markdown={post.previewMd} charts={post.charts} />
         </div>
-        {post.paidMd ? <MarkdownBody markdown={post.paidMd} charts={post.charts} /> : null}
-        {post.locked ? (
-          <div className="paywall" style={{ marginTop: 8 }}>
-            <div className="kicker">Subscriber story</div>
-            <h2>Keep reading with a free account</h2>
-            <p>The rest of this post is for subscribers. Creating an account is free.</p>
-            <SignupForm mode="trial" source={`article:${post.slug}`} id="art-email" button="Create free account" emailLink={emailLink} />
-            <div className="alt">Already a subscriber? <Link href={`/sign-in?next=/posts/${post.slug}`}>Sign in</Link></div>
-          </div>
-        ) : null}
         {post.tags.length > 0 ? (
           <div className="chips" style={{ marginTop: 28 }}>
             {post.tags.map((tag) => (
@@ -83,7 +64,7 @@ async function Article({ params }: { params: Promise<{ slug: string }> }) {
           <div className="more">
             {post.related.map((item) => (
               <Link key={item.slug} href={`/posts/${item.slug}`}>
-                <span className="kicker">{item.series.name}</span> <span className="tag">{item.access === 'free' ? 'Free' : 'Subscribers'}</span>
+                <span className="kicker">{item.series.name}</span>
                 <h3>{item.title}</h3>
                 <div className="meta">{item.author.name} · {readingLabel(item.readingMinutes)}</div>
               </Link>

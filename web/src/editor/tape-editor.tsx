@@ -15,9 +15,9 @@ import { ListPlugin } from '@lexical/react/LexicalListPlugin';
 import { MarkdownShortcutPlugin } from '@lexical/react/LexicalMarkdownShortcutPlugin';
 import { OnChangePlugin } from '@lexical/react/LexicalOnChangePlugin';
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
-import { $getRoot, $getSelection, $isRangeSelection, $nodesOfType, type LexicalEditor } from 'lexical';
+import { $getRoot, $getSelection, $isRangeSelection, type LexicalEditor } from 'lexical';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { $createChartNode, $createPaywallNode, ChartsContext, ChartNode, PaywallNode } from './nodes';
+import { $createChartNode, ChartsContext, ChartNode } from './nodes';
 import { TAPE_NODES, TAPE_TRANSFORMERS } from './transformers';
 
 export function TapeEditor({
@@ -84,17 +84,10 @@ function LoadPlugin({ markdown, onLoaded }: { markdown: string; onLoaded: (markd
 
 function Tools({ charts, onChart }: { charts: Chart[]; onChart: (chart: Chart) => void }) {
   const [editor] = useLexicalComposerContext();
-  const [hasPaywall, setHasPaywall] = useState(false);
   const [chartOpen, setChartOpen] = useState(false);
-  useEffect(() => editor.registerUpdateListener(({ editorState }) => {
-    editorState.read(() => setHasPaywall($nodesOfType(PaywallNode).length > 0));
-  }), [editor]);
 
   return (
     <div className="toolrow">
-      <Button size="xs" variant="default" disabled={hasPaywall} onClick={() => insertPaywall(editor)}>
-        {hasPaywall ? 'Paywall break added' : 'Insert paywall break'}
-      </Button>
       <Menu position="bottom-start" shadow="md">
         <Menu.Target>
           <Button size="xs" variant="default">Insert chart ▾</Button>
@@ -113,18 +106,11 @@ function Tools({ charts, onChart }: { charts: Chart[]; onChart: (chart: Chart) =
   );
 }
 
-function insertPaywall(editor: LexicalEditor) {
-  editor.update(() => {
-    if ($nodesOfType(PaywallNode).length > 0) return;
-    insertBlock($createPaywallNode());
-  });
-}
-
 function insertChart(editor: LexicalEditor, id: string) {
   editor.update(() => insertBlock($createChartNode(id)));
 }
 
-function insertBlock(node: PaywallNode | ChartNode) {
+function insertBlock(node: ChartNode) {
   const selection = $getSelection();
   if ($isRangeSelection(selection)) {
     selection.insertNodes([node]);

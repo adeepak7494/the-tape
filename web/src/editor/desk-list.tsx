@@ -37,7 +37,7 @@ export function DeskList({ posts }: { posts: Row[] }) {
           <Link key={post.slug} href={`/editor/${post.slug}`}>
             <div>
               <h2>{post.title}</h2>
-              <div className="meta">{post.seriesName} · {post.access === 'free' ? 'Free' : 'Subscribers'} · {post.publishedAt ? formatDate(post.publishedAt) : 'No publish time'} · updated {formatDate(post.updatedAt)}</div>
+              <div className="meta">{post.seriesName} · {post.publishedAt ? formatDate(post.publishedAt) : 'No publish time'} · updated {formatDate(post.updatedAt)}</div>
             </div>
             <Badge variant="light" color={STATUS_COLOR[post.status]}>{post.status}</Badge>
           </Link>
