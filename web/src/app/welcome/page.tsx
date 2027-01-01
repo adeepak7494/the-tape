@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 
 // The token is in the address, so keep it out of referrer headers.
-export const metadata: Metadata = { title: 'Start your trial', referrer: 'no-referrer' };
+export const metadata: Metadata = { title: 'Create your account', referrer: 'no-referrer' };
 
 export default function Page({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   return (

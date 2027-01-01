@@ -46,16 +46,10 @@ export class AuthService {
     return this.verify(header.slice(7).trim());
   }
 
+  /** Every subscriber with an account can read paid posts. A deleted account can't. */
   async entitled(subscriberId: string): Promise<boolean> {
-    const rows = await this.db.query<{ entitled: boolean }>(
-      `SELECT EXISTS (
-         SELECT 1 FROM subscriptions
-         WHERE subscriber_id = $1
-           AND (status = 'active' OR (status = 'trialing' AND trial_ends_at > now()))
-       ) AS entitled`,
-      [subscriberId],
-    );
-    return rows[0]?.entitled === true;
+    const rows = await this.db.query(`SELECT 1 FROM subscribers WHERE id = $1`, [subscriberId]);
+    return rows.length > 0;
   }
 
   async loginWriter(emailRaw: string, password: string): Promise<{ token: string; email: string }> {

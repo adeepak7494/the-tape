@@ -120,10 +120,11 @@ describe('API', () => {
     await request(app.getHttpServer()).get('/api/editor/posts').expect(401);
 
     const writerRead = await request(app.getHttpServer()).get('/api/posts/position-size-that-decides').set('Authorization', writer).expect(200);
-    expect(JSON.stringify(writerRead.body)).not.toContain('subscriber-only');
+    expect(writerRead.body.locked).toBe(false);
+    expect(writerRead.body.paidMd).toContain('subscriber-only');
   });
 
-  it('returns paid text only to an active subscriber', async () => {
+  it('returns paid text to subscribers and the writer only', async () => {
     const trial = await request(app.getHttpServer()).post('/api/trial').send({
       email: 'reader@example.com', password: 'trial-pass', source: 'article:position-size-that-decides',
     }).expect(201);
@@ -133,10 +134,12 @@ describe('API', () => {
     expect(open.body.previewMd).not.toContain('subscriber-only');
 
     const db = app.get(DatabaseService);
-    await db.query(`UPDATE subscriptions SET trial_ends_at = now() - interval '1 day' WHERE subscriber_id = (SELECT id FROM subscribers WHERE email = 'reader@example.com')`);
-    const expired = await request(app.getHttpServer()).get('/api/posts/position-size-that-decides').set('Authorization', `Bearer ${trial.body.token}`).expect(200);
-    expect(expired.body.locked).toBe(true);
-    expect(JSON.stringify(expired.body)).not.toContain('subscriber-only');
+    await db.query(`UPDATE subscriptions SET status = 'trialing', trial_ends_at = now() - interval '1 day' WHERE subscriber_id = (SELECT id FROM subscribers WHERE email = 'reader@example.com')`);
+    const later = await request(app.getHttpServer()).get('/api/posts/position-size-that-decides').set('Authorization', `Bearer ${trial.body.token}`).expect(200);
+    expect(later.body.locked).toBe(false);
+    const writer = await writerToken();
+    const asWriter = await request(app.getHttpServer()).get('/api/posts/position-size-that-decides').set('Authorization', writer).expect(200);
+    expect(asWriter.body.locked).toBe(false);
 
     await request(app.getHttpServer()).post('/api/subscribe').send({ email: 'news@example.com', source: 'home' }).expect(201);
     await request(app.getHttpServer()).post('/api/login').send({ email: 'news@example.com', password: 'trial-pass' }).expect(401);

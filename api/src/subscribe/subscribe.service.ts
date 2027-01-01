@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
 import bcrypt from 'bcryptjs';
 import { createHash } from 'node:crypto';
 import { AuthService } from '../auth/auth.service';
@@ -65,8 +65,8 @@ export class SubscribeService {
         [id, await bcrypt.hash(password, 10)],
       );
       await query(`UPDATE subscribers SET confirmed_at = COALESCE(confirmed_at, now()) WHERE id = $1`, [id]);
-      if (action.purpose === 'trial' && !(await this.entitled(query, id))) await this.beginTrial(query, id);
-      return { token: this.auth.sign({ id, role: 'subscriber', email: action.email }), email: action.email, entitled: await this.entitled(query, id) };
+      await this.recordSubscription(query, id);
+      return { token: this.auth.sign({ id, role: 'subscriber', email: action.email }), email: action.email, entitled: true };
     });
   }
 
@@ -77,17 +77,15 @@ export class SubscribeService {
       [email],
     );
     const link = this.mail.link('/welcome', this.auth.signAction({ purpose: 'trial', email, key: fingerprint(rows[0]?.password_hash) }));
-    await this.mail.send(email, 'Start your free trial of The Tape', `Choose a password to start your 30-day trial:\n\n${link}\n\nIf you did not ask for this, ignore this message.`);
+    await this.mail.send(email, 'Finish creating your account on The Tape', `Choose a password to read subscriber posts:\n\n${link}\n\nIf you did not ask for this, ignore this message.`);
     return { pending: true };
   }
 
-  private async beginTrial(query: QueryFn, id: string): Promise<void> {
-    const prior = await query<{ plan: string; status: string }>(`SELECT plan, status FROM subscriptions WHERE subscriber_id = $1`, [id]);
-    if (prior.some((row) => row.plan === 'trial' || row.status === 'trialing')) {
-      throw new ForbiddenException('This trial has ended.');
-    }
+  /** One row per account, kept for when paid plans arrive. Access does not depend on it yet. */
+  private async recordSubscription(query: QueryFn, id: string): Promise<void> {
     await query(
-      `INSERT INTO subscriptions (subscriber_id, plan, status, trial_ends_at) VALUES ($1, 'trial', 'trialing', now() + interval '30 days')`,
+      `INSERT INTO subscriptions (subscriber_id, plan, status)
+       SELECT $1, 'free', 'active' WHERE NOT EXISTS (SELECT 1 FROM subscriptions WHERE subscriber_id = $1)`,
       [id],
     );
   }
@@ -112,7 +110,7 @@ export class SubscribeService {
         await this.checkOrSetPassword(query, id, password);
         await query(`UPDATE subscribers SET confirmed_at = COALESCE(confirmed_at, now()), source = $2 WHERE id = $1`, [id, source]);
       }
-      if (!(await this.entitled(query, id))) await this.beginTrial(query, id);
+      await this.recordSubscription(query, id);
       return { token: this.auth.sign({ id, role: 'subscriber', email }), email, entitled: true };
     });
   }
@@ -138,17 +136,6 @@ export class SubscribeService {
       return;
     }
     if (!(await bcrypt.compare(password, creds[0].password_hash))) throw new UnauthorizedException('Email or password is wrong.');
-  }
-
-  private async entitled(query: QueryFn, id: string): Promise<boolean> {
-    const rows = await query<{ entitled: boolean }>(
-      `SELECT EXISTS (
-         SELECT 1 FROM subscriptions WHERE subscriber_id = $1
-           AND (status = 'active' OR (status = 'trialing' AND trial_ends_at > now()))
-       ) AS entitled`,
-      [id],
-    );
-    return rows[0]?.entitled === true;
   }
 }
 

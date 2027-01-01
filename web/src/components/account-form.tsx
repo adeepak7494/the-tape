@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { FormEvent, useState } from 'react';
 
 const KINDS = {
-  welcome: { title: 'Choose a password', dek: 'This starts your free 30-day trial.', button: 'Start trial', action: '/auth/password' },
+  welcome: { title: 'Choose a password', dek: 'This creates your free account.', button: 'Create account', action: '/auth/password' },
   reset: { title: 'New password', dek: 'Choose a new password for your account.', button: 'Save password', action: '/auth/password' },
   forgot: { title: 'Forgot password', dek: 'We will email you a link to choose a new one.', button: 'Send link', action: '/auth/forgot' },
   confirm: { title: 'Confirm your email', dek: 'One click and you are on the list.', button: 'Confirm', action: '/auth/confirm' },
