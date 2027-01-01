@@ -68,7 +68,7 @@ export function SignupForm({
       <div className="ok" role="status">
         {pending
           ? mode === 'trial' ? 'Check your inbox. The link there finishes your account.' : 'Check your inbox to confirm.'
-          : mode === 'trial' ? 'Account created. The rest of this post is unlocked.' : 'You are on the list.'}
+          : mode === 'trial' ? 'Account created. You can now read subscriber posts.' : 'You are on the email list. This is not an account.'}
       </div>
     </div>
   );

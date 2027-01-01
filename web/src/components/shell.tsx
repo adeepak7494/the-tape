@@ -14,7 +14,7 @@ export function HeaderFallback() {
           <Link href="/posts">Series</Link>
           <Link href="/posts">Topics</Link>
           <Link href="/about">About</Link>
-          <Link className="btn" href="/#signup">Subscribe</Link>
+          <Link className="btn" href="/join">Create free account</Link>
         </nav>
       </div>
     </header>
@@ -28,7 +28,7 @@ export async function HomeTopbar() {
     <div className="topbar">
       <div className="wrap">
         <span>Independent notes on markets and trading</span>
-        <span>Free to read: 3 posts a week. Subscribers get the full desk.</span>
+        <span>Free to read: 3 posts a week. A free account unlocks the full desk.</span>
       </div>
     </div>
   );
@@ -55,7 +55,7 @@ export async function SiteHeader() {
           ) : (
             <NavLink href="/sign-in">Sign in</NavLink>
           )}
-          {viewer.writer ? null : <Link className="btn" href="/#signup">Subscribe</Link>}
+          {email ? null : <Link className="btn" href="/join">Create free account</Link>}
         </nav>
       </div>
     </header>

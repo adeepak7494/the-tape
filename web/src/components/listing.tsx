@@ -62,7 +62,8 @@ export async function Listing({
             <div className="box" id="follow">
               <h2>{series ? 'Never miss a post' : 'One email on Sunday evening'}</h2>
               <p>{series ? `New ${series.name} posts, straight to your inbox.` : 'The week’s posts, the trade journal entry, and one chart worth studying.'}</p>
-              <SignupForm mode="newsletter" source={series ? `series:${series.slug}` : 'archive'} id="side-email" button="Subscribe free" />
+              <SignupForm mode="newsletter" source={series ? `series:${series.slug}` : 'archive'} id="side-email" button="Get emails" />
+              <p className="meta" style={{ marginTop: 10 }}>Email list only. <Link href="/join" style={{ textDecoration: 'underline' }}>Create a free account</Link> to read subscriber posts.</p>
             </div>
             <div style={{ marginTop: 32 }}>
               <div className="sechead" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif', fontSize: 22, fontWeight: 600 }}>Other series</div>
